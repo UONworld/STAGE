@@ -1535,6 +1535,73 @@ const applyPrev1612=applyProfiles152;applyProfiles152=function(r,random,expand){
 };
 const promptPrev1612=prompt157;prompt157=function(r){const p=promptPrev1612(r),v=r.visual157;if(r.type!=='constellation'||!v||!r.data.appearance)return p;const sup=v.celestialSuppress1612||{};let a=p.appearance.split(/,\s*/).filter(x=>!(sup.ears&&/fox ears/.test(x))&&!(sup.tails&&/fox tail/.test(x))&&!(sup.halo&&/halo|ring of light|rings behind head/.test(x)));p.appearance=fmt16([...a,...(v.supernatural1612||[])]);return p;};
 
+// V16.13 — non-human direct descriptions; motifs are conceptual, not automatic visual tags.
+const color1613=s=>hue1612(s)||(/은백색|은백/.test(s)?'silver-white':/검은|검정/.test(s)?'black':/푸른/.test(s)?'blue':'');
+const chunks1613=s=>String(s||'').split(/[.。;\n]+|,\s*|\s+있으며\s+|\s+있고\s+/).map(x=>x.trim()).filter(Boolean);
+const noKorean1613=s=>String(s||'').split(/,\s*/).filter(x=>x&&!customKo164.test(x));
+const clean1613=s=>String(s||'').trim().replace(/[.。]+$/,'');
+function sentence1613(s){return clean1613(s)?clean1613(s)+'.':'';}
+function prose1613(s,suffix){s=clean1613(s);return !s?'':sentence1613(/(?:다|있음|없음|됨|함)$/.test(s)||/[.。]/.test(s)?s:s+suffix);}
+function bodyTags1613(s,k){if(s&&!customKo164.test(s))return noKorean1613(s);const a=[];const add=(...x)=>a.push(...x.filter(Boolean));for(const x of chunks1613(s)){
+ if(k==='detail'){
+  if(/동양룡|동양\s*용|동양의 용/.test(x))add('eastern dragon','chinese dragon');else if(/서양룡|서양\s*용/.test(x))add('western dragon');else if(/해룡/.test(x))add('sea dragon');else if(/(?:몸통|모습|형태|지닌)\s*(?:거대한\s*)?용\b|^용$/.test(x))add('dragon');
+  if(/길고\s*유연한\s*몸통|뱀처럼.*몸|뱀과 같은.*몸/.test(x))add('long serpentine body');
+  if(/네\s*(?:개의?\s*)?(?:발|다리)|4\s*(?:개의?\s*)?(?:발|다리)/.test(x))add('four legs','quadruped');
+  if(/날개(?:가|는)?\s*없|무익/.test(x))add('wingless');else if(/막\s*날개/.test(x))add('membranous wings');
+  if(/사슴뿔|사슴의 뿔/.test(x))add([count1612(x.match(/(?:두|세|네|한|\d+)\s*개(?:의)?\s*사슴뿔/)?.[0]||''),/뒤쪽으로\s*뻗|뒤로\s*뻗/.test(x)?'backward-facing':'','deer antlers'].filter(Boolean).join(' '));
+  else if(/뿔/.test(x))add([/뒤로\s*뻗/.test(x)?'backward-facing':'','horns'].filter(Boolean).join(' '));
+  if(!/동양룡|서양룡|해룡/.test(s)){
+    for(const [re,en] of [[/늑대/,'wolf'],[/사슴(?!뿔)/,'deer'],[/여우/,'fox'],[/봉황/,'phoenix'],[/까마귀/,'raven'],[/올빼미/,'owl'],[/나방/,'moth'],[/나비/,'butterfly'],[/해파리/,'jellyfish'],[/고래/,'whale'],[/뱀/,'serpent'],[/호랑이|백호/,'tiger'],[/사자/,'lion'],[/거미/,'spider'],[/문어/,'octopus'],[/골렘/,'golem'],[/기계.*구체/,'mechanical sphere'],[/기계.*인형/,'mechanical construct'],[/공허.*균열/,'void rift'],[/성운/,'nebula'],[/별의 집합/,'cluster of stars'],[/구체/,'spherical entity'],[/파편/,'floating fragments'],[/촉수체/,'tentacled creature'],[/거대한 눈|거대.*안구/,'giant eye']])if(re.test(x))add(en);
+  }
+ }
+ if(k==='palette')for(const h of hits165(x))add(h.en+' coloration');
+ if(k==='texture'||k==='features'||k==='detail'){
+  if(/비늘/.test(x)){let c=color1613(x);if(/배(?:에는|에|의)|복부/.test(x))add([c,'belly scales'].filter(Boolean).join(' '));else add([/광택이 없|무광/.test(x)?'matte':'',c,'scales'].filter(Boolean).join(' '));}
+  if(/갑각|외골격/.test(x))add([color1613(x),'carapace'].filter(Boolean).join(' '));if(/깃털/.test(x))add([color1613(x),'feathers'].filter(Boolean).join(' '));if(/털로 덮|털이 덮|털로 이루/.test(x))add([color1613(x),'fur'].filter(Boolean).join(' '));
+  if(/(?:결정|수정)질|결정으로|수정으로/.test(x))add([color1613(x),'crystalline body'].filter(Boolean).join(' '));if(/금속으로|금속질|금속 표면/.test(x))add([/무광/.test(x)?'matte':'',color1613(x),'metallic surface'].filter(Boolean).join(' '));
+  if(/눈동자|홍채/.test(x)){const q=x.match(/(?:금색|금빛|은색|은빛|적색|붉은색|붉은|청색|푸른|녹색|보라색|흰색|검은색|청록색)\s*(?:눈동자|홍채)/);if(q)add(color1613(q[0])+' eyes');}
+  if(/세로(?:로)?\s*(?:갈라진|길게 갈라진|긴)?\s*동공|세로동공/.test(x))add('vertical slit pupils');
+  if(/갈기/.test(x)){const q=x.match(/(?:은백색|은백|은색|은빛|흰색|흰|검은색|검은|붉은색|붉은|금색|금빛)\s*갈기/);add([q?(/은백/.test(q[0])?'silver-white':color1613(q[0])):'','mane'].filter(Boolean).join(' '));}
+  if(/수염/.test(x))add([/길게|긴/.test(x)?'long':'','whiskers'].filter(Boolean).join(' '));
+  if(/가시/.test(x)&&/등|척추/.test(x))add([/빛나|발광|빛을/.test(x)?'glowing':'',color1613(x),'dorsal spines',/꼬리 끝/.test(x)?'running to tail tip':''].filter(Boolean).join(' '));
+  if(/물방울/.test(x))add([/떠다|부유/.test(x)?'floating':'',/작은/.test(x)?'small':'','water droplets'].filter(Boolean).join(' '));
+  if(/번개/.test(x)&&!/문양/.test(x)) {const q=x.match(/(?:푸른|청색|붉은|적색|금색|은색|청록색)\s*번개/);add([q?color1613(q[0]):'','lightning',/몸 주변|주변|떠다/.test(x)?'around body':''].filter(Boolean).join(' '));}
+  if(/촉수/.test(x))add([count1612(x),/긴|길게/.test(x)?'long':'','tentacles'].filter(Boolean).join(' '));
+  if(/반투명/.test(x)&&/몸체|외피|표면|막/.test(x))add('translucent body');if(/균열/.test(x)&&/빛|발광/.test(x))add([color1613(x),'glowing cracks'].filter(Boolean).join(' '));if(/파편/.test(x)&&/부유|떠다|공전/.test(x))add([color1613(x),'floating fragments'].filter(Boolean).join(' '));if(/가슴|중앙|중심/.test(x)&&/핵/.test(x))add([/빛나|발광/.test(x)?'glowing':'',color1613(x),'central core'].filter(Boolean).join(' '));if(/불꽃/.test(x)&&!/문양|꼬리 끝/.test(x))add([color1613(x),'flames',/몸 주변|주위/.test(x)?'around body':''].filter(Boolean).join(' '));
+  if(/다수의 눈|여러.*눈|수많은 눈/.test(x))add('multiple eyes');
+  if(/공전|회전/.test(x)&&/고리/.test(x))add([count1612(x),'rotating',color1613(x),'rings'].filter(Boolean).join(' '));
+  if(/발광 문양|빛나는 문양/.test(x))add([color1613(x),'glowing markings'].filter(Boolean).join(' '));
+ }
+ if(k==='motion'&&/공중.*유영|공중.*이동|공중.*떠/.test(x))add('floating in air');
+ if(k==='motion'&&/몸을.*휘감/.test(x))add('coiling serpentine body');
+ if(k==='features')add(...supernatural1612(x));
+ }return noKorean1613(fmt16(a));}
+// Free-text non-human physical descriptions are authoritative; do not infer species from a horn adjective.
+const applyPrev1613=applyProfiles152;
+applyProfiles152=function(r,random,expand){const p=profiles[r.type].appearance,g=p.groups;applyPrev1613(r,random,expand);const v=r.visual157;if(random||p.locked||r.type!=='constellation'||!v||!r.data.appearance||['인간형','아인형'].includes(r.profileShape)||v.faceless16)return;
+ const raw=k=>String(g[k]?.custom||'').trim(),sel=k=>(g[k]?.selected||[]).filter(x=>!['랜덤','없음','특별한 특징 없음'].includes(x));const keys=['detail','palette','texture','features','motion'];if(!keys.some(k=>raw(k)))return;
+ const form=r.profileShape,scale=one(v,'scale'),scaleKo=scaleAdj[scale]||scale,detail=raw('detail'),color=raw('palette'),texture=raw('texture'),features=raw('features'),motion=raw('motion');const a=[form+'.'];const en=['solo','no humans',visualTerm157(form),scale161[scale]||visualTerm157(scale)];
+ const add=(k,text,suffix)=>{if(text){a.push(prose1613(text,suffix));en.push(...bodyTags1613(text,k));}};
+ if(detail){if(scaleKo)a.push(sentence1613(({소형:'몸집이 작다','인간 크기':'인간과 비슷한 크기다','인간보다 큰':'인간보다 큰 형상이다','거대한':'몸집이 거대하다','규격 외':'통상적인 크기를 벗어난 형상이다','크기가 변화하는':'크기가 변화한다','크기를 정의할 수 없는':'크기를 정의하기 어렵다'})[scale]||'크기: '+scaleKo));add('detail',detail,'의 형상으로 나타난다');}else{const d=one(v,'detail');a.push(sentence1613(manifest154(scaleKo,d)));const rec=v.blueprint16||null,ana=anatomy161[d];if(rec){a.push(sentence1613(rec[1]));en.push(rec[2]);}else if(ana){a.push(sentence1613(ana[0]));en.push(ana[1]);}else en.push(known164('detail',d));}
+ if(color)add('palette',color,'의 색채를 띤다');else if(!detail||sel('palette').length){const c=one(v,'palette');if(c){a.push(sentence1613('전체적으로 '+part(palettePhrase[c]||c,'을','를')+' 띤다'));en.push(colorEn16(c)+' body coloration');}}
+ if(texture)add('texture',texture,'이 표면에서 드러난다');else if(!detail||sel('texture').length){const t=one(v,'texture');if(t){a.push(sentence1613(surface153('',t).split('. ').slice(1).join('. ')));en.push(surf161[t]||known164('texture',t));}}
+ for(const f of (features||detail?sel('features'):(v.features||[]))){a.push(sentence1613(celestialFeatureText[f]||featureText[f]||feature153(f)));en.push(known164('features',f));}add('features',features,'이 특징이다');
+ const mot=conjoin(v.motif||[]),imps=(v.impression||[]).map(x=>({'위압적':'위압적인','신비로움':'신비로운','신비적':'신비로운','장엄함':'장엄한','기괴함':'기괴한'})[x]||x),imp=impression153(imps);if(mot)a.push(sentence1613(part(mot,'을','를')+' 연상시키는 '+imp+' 분위기를 풍긴다'));else if(imp)a.push(sentence1613(imp+' 분위기를 풍긴다'));en.push(...imps.map(x=>known164('impression',x)));
+ if(motion)add('motion',motion,'의 움직임을 보인다');else if(sel('motion').length){const m=one(v,'motion');a.push(sentence1613(motionText[m]||m));en.push(...bodyTags1613(motionText[m]||m,'motion'));}
+ r.data.appearance=a.filter(Boolean).join(' ');v.nonHuman1613={text:r.data.appearance,tags:fmt16(noKorean1613(fmt16(en)))};r.notes=(r.notes||[]).filter(x=>!x.startsWith('현재 외형에 적용되지 않은 입력:')||!features||!x.includes(features));
+};
+// Non-human worn ornaments, independent of humanoid outfit slots.
+function ornaments1613(s){const a=[];for(const x of chunks1613(s)){
+ if(/목 장식|목장식/.test(x)){const g=x.match(/(?:푸른|청색|붉은|적색|흰색|검은색|녹색)\s*수정/);const c=x.match(/(?:금색|금빛|은색|은빛|검은색)\s*목\s*장식/);a.push([/두꺼운/.test(x)?'thick':'',c?color1613(c[0]):'','neck ornament'].filter(Boolean).join(' ')+(g?' with '+color1613(g[0])+' crystal':''));}
+ if(/발목/.test(x)&&/고리/.test(x))a.push([/네\s*발목|4\s*발목/.test(x)?'four':count1612(x),color1613(x),/금속/.test(x)?'metal':'','ankle rings',/고대 문자/.test(x)?'with ancient rune engravings':''].filter(Boolean).join(' '));
+ if(/뿔/.test(x)&&/사슬|체인/.test(x))a.push([/가느다란|가는/.test(x)?'thin':'',color1613(x),'chains wrapped around',/뿌리/.test(x)?'bases of horns':'horns'].filter(Boolean).join(' '));
+ }return a;}
+const outfitPrev1613=outfit165;outfit165=function(r,p,g,state,expand){outfitPrev1613(r,p,g,state,expand);const v=r.visual157;if(r.type!=='constellation'||!v?.outfitCustom165||['인간형','아인형'].includes(r.profileShape))return;const free=state.free?String(g.free?.custom||''):'';const acc=state.accessory?String(g.accessory?.custom||''):'';const tags=ornaments1613([free,acc].join('. '));if(tags.length){v.outfitCustom165.tags=fmt16([v.outfitCustom165.tags,...tags]);v.outfitCustom165.text=r.data.outfit||'';}};
+// Orb is a valid relic type; recognize its body and visual structures.
+if(!type167s.includes('구체'))type167s.push('구체');typeEN167['구체']='orb';type167s.sort((a,b)=>b.length-a.length);
+const weaponPrev1613=weapon167;weapon167=function(r,p,expand){weaponPrev1613(r,p,expand);const free=configState167(p).weaponFree167?raw167(p,'weaponFree167'):'';if(!free||!r.weapon167||/^무기 없음/.test(r.data.weapon||''))return;const lead=free.split(/[.。\n]/)[0];if(!/구체|보주|수정구/.test(lead))return;const state=configState167(p),chosen=state.weaponType&&(raw167(p,'weaponType')||chosenPreset167(p,'weaponType')[0]);if(chosen&&!/구체|보주|수정구/.test(chosen))return;const tags=[];const c=color1613(lead);tags.push([/거대한|거대/.test(lead)?'giant':'',c,/수정/.test(lead)?'crystal':/금속/.test(lead)?'metal':'','orb'].filter(Boolean).join(' '));for(const x of chunks1613(free)){if(/번개 문양/.test(x))tags.push([color1613(x),'lightning engravings'].filter(Boolean).join(' '));if(/내부/.test(x)&&/번개/.test(x))tags.push([color1613(x),'lightning inside orb'].filter(Boolean).join(' '));if(/고리/.test(x)&&/회전|공전/.test(x))tags.push([count1612(x),/서로 다른 방향/.test(x)?'':'rotating',color1613(x),/금속/.test(x)?'metal':'','rings surrounding orb',/서로 다른 방향/.test(x)?'rotating in different directions':''].filter(Boolean).join(' '));}const old=r.weapon167.tags.split(/,\s*/).filter(x=>!/^((?:black|silver|gold) )?(?:orb|crystal|crystal ball)$/.test(x));r.weapon167.tags=fmt16([...tags,...old]);};
+const promptPrev1613=prompt157;prompt157=function(r){const v=r.visual157;let p;if(r.type==='constellation'&&v){const saved=v.motif;try{v.motif=[];p=promptPrev1613(r);}finally{v.motif=saved;}}else p=promptPrev1613(r);if(v?.nonHuman1613&&v.nonHuman1613.text===r.data.appearance)p.appearance=v.nonHuman1613.tags;return p;};
+
 $('genRandom').onclick=()=>start(true);$('genBegin').onclick=()=>start(false);$('genSkip').onclick=()=>finish(token);$('genExpand').onchange=e=>configs[role]=e.target.checked;$('genReset').onclick=()=>{if(busy)return;drafts[role]={};mainModes166[role]={};profiles[role]=newProfiles();renderForm();stage.hidden=resultBox.hidden=true;result=null;$('genReset').hidden=false;form.scrollIntoView({behavior:reduce?'instant':'smooth',block:'start'})};document.querySelectorAll('[data-gen-role]').forEach(b=>b.onclick=()=>{if(busy)return;role=b.dataset.genRole;stage.hidden=resultBox.hidden=true;result=null;$('genReset').hidden=false;renderForm()});renderForm();
 })();
 
@@ -1592,5 +1659,5 @@ svg.addEventListener('pointerup',e=>end(e));svg.addEventListener('pointercancel'
 (()=>{const emblem={dawn:'<path d="M18 65H82M26 74H74M35 82H65M28 65A22 22 0 0 1 72 65M50 20V34M22 32L31 42M78 32L69 42M12 50L24 54M88 50L76 54"/><path d="M50 43V65M38 52L50 60L62 52" stroke-width="1"/>',arche:'<path d="M50 19L79 36V70L50 88L21 70V36Z"/><ellipse cx="50" cy="54" rx="32" ry="12" transform="rotate(60 50 54)"/><ellipse cx="50" cy="54" rx="32" ry="12" transform="rotate(-60 50 54)"/><ellipse cx="50" cy="54" rx="32" ry="12"/><path d="M50 43L60 54L50 65L40 54Z" fill="currentColor" fill-opacity=".4"/>',wolf:'<path d="M23 22L43 37H57L77 22L82 54L72 76L50 93L28 76L18 54Z" fill="currentColor" fill-opacity=".1"/><path d="M23 22L35 52L50 44L65 52L77 22M18 54L39 66L50 86L61 66L82 54M28 76L39 66M72 76L61 66"/><path d="M30 51L44 57L34 59ZM70 51L56 57L66 59ZM44 73H56L50 80Z" fill="currentColor"/>'};for(const [id,shelter] of [['dawn','nest'],['arche','origin'],['wolf','kratos']]){const svg=`<svg class="guild-emblem v14-emblem" aria-hidden="true" viewBox="0 0 100 110"><path d="M50 5L91 23V69L50 103L9 69V23Z" fill="currentColor" fill-opacity=".04" stroke="currentColor" opacity=".65"/><g fill="none" stroke="currentColor" stroke-width="2">${emblem[id]}</g></svg>`;for(const sel of [`#guildChoices [data-guild="${id}"] svg`,`#g-${id} .guild-emblem`,`.shelter-choices [data-shelter="${shelter}"] svg`,`#s-${shelter} .shelter-emblem svg`]){const old=document.querySelector(sel);if(old)old.outerHTML=svg}}})();
 (()=>{const dock=document.querySelector('.music-dock'),a=document.getElementById('ostAudio'),track=document.getElementById('ostTitle'),mini=document.getElementById('miniTrack'),play=document.getElementById('ostPlay'),b=document.createElement('button');b.type='button';b.className='mini-play';b.setAttribute('aria-label','OST 재생');b.textContent='▶';dock.after(b);b.onclick=()=>play.click();const sync=()=>{mini.textContent=track.textContent;b.textContent=a.paused?'▶':'Ⅱ';b.setAttribute('aria-label',a.paused?'OST 재생':'OST 일시정지');dock.querySelector('.mini-text small').textContent=a.paused?'OST / PAUSED':'OST / NOW PLAYING'};new MutationObserver(sync).observe(track,{childList:true,subtree:true,characterData:true});['play','pause','ended','error','loadedmetadata'].forEach(e=>a.addEventListener(e,sync));const boot=document.getElementById('boot');const visibility=()=>b.hidden=!boot.hidden;new MutationObserver(visibility).observe(boot,{attributes:true,attributeFilter:['hidden']});visibility();sync()})();
 
-</script></body><!-- STAGE V16.12 -->
+</script></body><!-- STAGE V16.13 -->
 </html>
