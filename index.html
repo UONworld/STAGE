@@ -2180,6 +2180,37 @@ applyProfiles152=function(r,random,expand){if(random)return applyBase1625(r,rand
 // Display-only phrasing: keep the V16.22 prompt snapshot and all resolved descriptors.
 const proseBase1625=appearanceProse1622;appearanceProse1622=function(text,v){let s=proseBase1625(text,v);s=s.replace(/(\d+cm의 신장에 [^.!?]+?체형을 지녔다)\. (육중한 근육이 발달했다|체지방이 적다|체지방이 많다|혈관이 선명하게 드러난다)\./g,(_,a,b)=>a.replace('체형을 지녔다','체형이며')+' '+b+'.');s=s.replace(/(\d+cm의 신장에 [^.!?]+?체형)으로, /g,'$1이며 ');s=s.replace(/([^.]+? 머리)는 (웨이브|굵은 웨이브) 스타일이다\./g,'$1에는 $2가 들어가 있다.');s=s.replace(/((?:짧게 자른|(?:어깨|등|허리|턱선|목 아래)(?:까지|로)? 내려오는)[^.!?]+?)\. ((?:굵은 웨이브|웨이브)(?:와|과) [^.!?]+?) 스타일이다\./g,'$1에 $2 스타일을 더했다.');return s;};
 
+// V16.28 — display-only joins for resolved hair and garment fields, shared by hunters and constellations.
+// No changes to resolved tags, omission state, RNG, or prompt conversion snapshots.
+const proseBase1628=appearanceProse1622;
+const hairKnown1628=new Set(hairGroups169.flatMap(x=>x[1]));
+const shortHair1628=x=>typeof x==='string'&&x.length<=32&&!/[.!?。;\n]/.test(x)&&!complete169(x)&&hairKnown1628.has(x.trim());
+function hairPhrase1628(base,styles){const a=uniq169(styles),tie=a.find(x=>/^(?:(?:높은|낮은) )?(?:포니테일|트윈테일|번 헤어)$|^반묶음(?: 번)?$/.test(x));const wave=a.find(x=>x==='웨이브'||x==='굵은 웨이브');if(tie){const rest=a.filter(x=>x!==tie&&x!==wave);const lead=wave?part(base,'은','는')+' '+wave+'가 들어간 '+tie+'로 묶었다':part(base,'을','를')+' '+tie+'로 묶었다';return lead+(rest.length?'. '+part(conjoin(rest),'이','가')+' 특징이다.':'.');}return part(base,'은','는')+' '+conjoin(a)+' 스타일이다.';}
+appearanceProse1622=function(text,v){let s=String(text||'');const h=v?.hair169;
+ if(h&&shortHair1628(h.custom)&&one(v,'hairLength')!=='삭발'){
+  const c=one(v,'hairColor'),len=one(v,'hairLength'),color=v.customLong165?.hairColor||v.custom164?.hairColor?.[0]?.ko||hairColorText[c]||c,ls=hairLengthText[len]||len;
+  if(color&&!complete169(color)&&!/[.!?。;\n]/.test(color)){
+   const base=[ls,/머리|발$/.test(color)?color:color+' 머리'].filter(Boolean).join(' '),styled=(h.selected||[]).filter(x=>!h.custom.includes(x));
+   if(styled.every(shortHair1628)){
+    const source=[sentence169(base),styled.length?sentence169(conjoin(styled)+' 스타일이다'):'',sentence169(h.custom)].filter(Boolean).join(' ');
+    if(s.includes(source))s=s.replace(source,hairPhrase1628(base,[...styled,h.custom.trim()]));
+   }
+  }
+ }
+ // Custom-anatomy records use field labels; only fold a known short hair preset into its own adjacent preset lines.
+ const f=v?.custom1818?.fields;if(typeof f?.hairStyle==='string'&&shortHair1628(f.hairStyle)){
+  const direct=sentence1613(f.hairStyle),lines=s.split(/(?<=\.)\s+/),i=lines.findIndex(x=>x===direct);if(i>=0){let j=i;const a=[];while(j>0){const m=lines[j-1].match(/^헤어스타일은 (.+)이다\.$/);if(!m||!shortHair1628(m[1]))break;a.unshift(m[1]);j--;}
+   if(a.length){lines.splice(j,i-j+1,'헤어스타일은 '+conjoin(uniq169([...a,f.hairStyle]))+'이다.');s=lines.join(' ');}else if(i>0&&/^머리 길이는 .+이다\.$/.test(lines[i-1])){lines[i]='헤어스타일은 '+f.hairStyle+'이다.';s=lines.join(' ');}
+  }
+ }
+ s=proseBase1628(s,v);return s.replace(/(\d+cm의 신장에 [^.!?]+?체형)을 지녔다\. ((?:풍만한|글래머러스한|역삼각형|모래시계형|삼각형|직사각형|타원형) 실루엣을 지녔다)\./g,'$1이며 $2.');};
+const outfitBase1628=outfitProse1622;
+outfitProse1622=function(text,record){const rows=record?.rows1622;if(!rows?.length||record.leftovers1622?.length||rows.some(x=>x.negative))return outfitBase1628(text,record);
+ const raw=rr=>rr.map(x=>x.negative?sentence15(x.ko):isSentence165(x.ko)?full165(x.ko):sentence15(label165(x.k)+': '+trim165(x.ko))).join(' ');
+ if(raw(rows)!==text)return outfitBase1628(text,record);
+ let changed=false;const next=rows.map(row=>{if(!['top','bottom'].includes(row.k))return row;const m=row.ko.match(/^([^.!?]+?)(?:을|를) 착용한다\.\s*([^,.!?]+),\s*(긴 소매|짧은 소매|높은 허리선|하이웨이스트)$/);if(!m||!kind165(m[1],row.k))return row;const [,garment,modifier,detail]=m;if(row.k==='top'&&/소재$/.test(modifier)&&/소매$/.test(detail)){changed=true;return {...row,ko:modifier+'의 '+detail+' '+garment};}if(row.k==='bottom'&&/^(높은 허리선|하이웨이스트)$/.test(detail)&&firstColor165(modifier)){changed=true;return {...row,ko:'허리선이 높은 '+modifier+' '+garment};}return row;});
+ if(!changed)return outfitBase1628(text,record);const normalized=raw(next);return outfitBase1628(normalized,{...record,text:normalized,rows1622:next});};
+
 $('genRandom').onclick=()=>start(true);$('genBegin').onclick=()=>start(false);$('genSkip').onclick=()=>finish(token);$('genExpand').onchange=e=>configs[role]=e.target.checked;$('genReset').onclick=()=>{if(busy)return;drafts[role]={};mainModes166[role]={};profiles[role]=newProfiles();renderForm();stage.hidden=resultBox.hidden=true;result=null;$('genReset').hidden=false;form.scrollIntoView({behavior:reduce?'instant':'smooth',block:'start'})};document.querySelectorAll('[data-gen-role]').forEach(b=>b.onclick=()=>{if(busy)return;role=b.dataset.genRole;stage.hidden=resultBox.hidden=true;result=null;$('genReset').hidden=false;renderForm()});renderForm();
 })();
 
@@ -2237,5 +2268,5 @@ svg.addEventListener('pointerup',e=>end(e));svg.addEventListener('pointercancel'
 (()=>{const emblem={dawn:'<path d="M18 65H82M26 74H74M35 82H65M28 65A22 22 0 0 1 72 65M50 20V34M22 32L31 42M78 32L69 42M12 50L24 54M88 50L76 54"/><path d="M50 43V65M38 52L50 60L62 52" stroke-width="1"/>',arche:'<path d="M50 19L79 36V70L50 88L21 70V36Z"/><ellipse cx="50" cy="54" rx="32" ry="12" transform="rotate(60 50 54)"/><ellipse cx="50" cy="54" rx="32" ry="12" transform="rotate(-60 50 54)"/><ellipse cx="50" cy="54" rx="32" ry="12"/><path d="M50 43L60 54L50 65L40 54Z" fill="currentColor" fill-opacity=".4"/>',wolf:'<path d="M23 22L43 37H57L77 22L82 54L72 76L50 93L28 76L18 54Z" fill="currentColor" fill-opacity=".1"/><path d="M23 22L35 52L50 44L65 52L77 22M18 54L39 66L50 86L61 66L82 54M28 76L39 66M72 76L61 66"/><path d="M30 51L44 57L34 59ZM70 51L56 57L66 59ZM44 73H56L50 80Z" fill="currentColor"/>'};for(const [id,shelter] of [['dawn','nest'],['arche','origin'],['wolf','kratos']]){const svg=`<svg class="guild-emblem v14-emblem" aria-hidden="true" viewBox="0 0 100 110"><path d="M50 5L91 23V69L50 103L9 69V23Z" fill="currentColor" fill-opacity=".04" stroke="currentColor" opacity=".65"/><g fill="none" stroke="currentColor" stroke-width="2">${emblem[id]}</g></svg>`;for(const sel of [`#guildChoices [data-guild="${id}"] svg`,`#g-${id} .guild-emblem`,`.shelter-choices [data-shelter="${shelter}"] svg`,`#s-${shelter} .shelter-emblem svg`]){const old=document.querySelector(sel);if(old)old.outerHTML=svg}}})();
 (()=>{const dock=document.querySelector('.music-dock'),a=document.getElementById('ostAudio'),track=document.getElementById('ostTitle'),mini=document.getElementById('miniTrack'),play=document.getElementById('ostPlay'),b=document.createElement('button');b.type='button';b.className='mini-play';b.setAttribute('aria-label','OST 재생');b.textContent='▶';dock.after(b);b.onclick=()=>play.click();const sync=()=>{mini.textContent=track.textContent;b.textContent=a.paused?'▶':'Ⅱ';b.setAttribute('aria-label',a.paused?'OST 재생':'OST 일시정지');dock.querySelector('.mini-text small').textContent=a.paused?'OST / PAUSED':'OST / NOW PLAYING'};new MutationObserver(sync).observe(track,{childList:true,subtree:true,characterData:true});['play','pause','ended','error','loadedmetadata'].forEach(e=>a.addEventListener(e,sync));const boot=document.getElementById('boot');const visibility=()=>b.hidden=!boot.hidden;new MutationObserver(visibility).observe(boot,{attributes:true,attributeFilter:['hidden']});visibility();sync()})();
 
-</script></body><!-- STAGE V16.24 -->
+</script></body><!-- STAGE V16.28 -->
 </html>
